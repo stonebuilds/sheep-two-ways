@@ -100,7 +100,7 @@ function pose3D(a, dt, time) {
 // ---- camera: orthographic, pitched down like the game (0.62 rad); drag to orbit
 const cams = [new THREE.OrthographicCamera(), new THREE.OrthographicCamera()];
 function aim(cam, ctr, w, h) {
-  const half = 1.45 / ui.zoom, asp = w / h;
+  const half = (document.body.classList.contains('tall') ? 1.8 : 1.45) / ui.zoom, asp = w / h; // phones: a bit wider so the walk circle stays clear of the label
   Object.assign(cam, { left: -half * asp, right: half * asp, top: half, bottom: -half, near: 0.1, far: 80 }); cam.updateProjectionMatrix();
   const d = 20, ce = Math.cos(ui.el);
   cam.position.set(ctr.x + Math.sin(ui.az) * ce * d, ctr.y + Math.sin(ui.el) * d, ctr.z + Math.cos(ui.az) * ce * d);
