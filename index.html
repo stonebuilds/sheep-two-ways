@@ -1,0 +1,234 @@
+<!doctype html>
+<html lang="zh-CN" data-lang="zh">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>One sheep, two ways · 一只小羊，两种做法 — Chimevale</title>
+<meta name="description" content="The same sheep built twice for the cozy game Chimevale: an AI-painted paper doll cut into parts, and a 3D sheep modeled entirely in code. Both live in the browser." />
+<meta property="og:title" content="One sheep, two ways — paper doll vs code-modeled 3D" />
+<meta property="og:description" content="AI-painted cut-out rig vs procedural 3D, side by side, live. Why our cozy game shipped the 3D one." />
+<style>
+  :root { --ink: #3d3129; --soft: #7a6a5c; --paper: #fbf7ef; --card: #fff; --line: #eadfce; --accent: #d9784f; --accent2: #6f9f4a; }
+  * { box-sizing: border-box; }
+  body { margin: 0; background: var(--paper); color: var(--ink); font: 16px/1.7 system-ui, -apple-system, "Segoe UI", "PingFang SC", "Microsoft YaHei", sans-serif; }
+  html[data-lang="zh"] [lang="en"], html[data-lang="en"] [lang="zh"] { display: none !important; }
+  header, main, footer { max-width: 1100px; margin: 0 auto; padding: 0 20px; }
+  header { padding-top: 28px; }
+  .top { display: flex; justify-content: space-between; align-items: center; gap: 12px; }
+  .brand { font-size: 14px; color: var(--soft); letter-spacing: 0.02em; }
+  .brand a { color: inherit; }
+  .langs button { border: 1px solid var(--line); background: var(--card); color: var(--ink); border-radius: 999px; padding: 4px 12px; font: inherit; font-size: 14px; cursor: pointer; }
+  .langs button.on { background: var(--ink); color: #fff; border-color: var(--ink); }
+  h1 { font-size: clamp(28px, 4.4vw, 44px); line-height: 1.2; margin: 18px 0 8px; }
+  .lede { font-size: 18px; color: var(--soft); max-width: 760px; margin: 0 0 20px; }
+  .stage-wrap { position: relative; border-radius: 18px; overflow: hidden; box-shadow: 0 6px 30px rgba(80, 60, 30, 0.12); background: #8fbf62; }
+  #stage { display: block; width: 100%; height: min(62vh, 560px); touch-action: pan-y; cursor: grab; }
+  #stage:active { cursor: grabbing; }
+  body.tall #stage { height: min(115vw, 72vh); }
+  .lab { position: absolute; padding: 6px 12px; margin: 10px; border-radius: 10px; background: rgba(255, 255, 255, 0.86); font-size: 14px; line-height: 1.35; pointer-events: none; }
+  .lab b { display: block; font-size: 15px; }
+  #lab-doll { left: 0; top: 0; }
+  #lab-3d { left: 50%; top: 0; }
+  body.tall #lab-3d { left: 0; top: 50%; }
+  .split { position: absolute; background: rgba(255, 255, 255, 0.7); pointer-events: none; left: 50%; top: 0; bottom: 0; width: 2px; }
+  body.tall .split { left: 0; right: 0; top: 50%; bottom: auto; width: auto; height: 2px; }
+  .hint { position: absolute; right: 12px; bottom: 10px; font-size: 13px; color: #fff; text-shadow: 0 1px 2px rgba(0, 0, 0, 0.35); pointer-events: none; }
+  .loading { position: absolute; inset: 0; display: grid; place-items: center; color: #fff; font-size: 18px; }
+  body.ready .loading { display: none; }
+  .controls { display: flex; flex-wrap: wrap; gap: 8px 14px; align-items: center; margin: 14px 0 6px; }
+  .group { display: flex; flex-wrap: wrap; gap: 6px; }
+  .controls button { border: 1px solid var(--line); background: var(--card); color: var(--ink); border-radius: 10px; padding: 7px 13px; font: inherit; font-size: 15px; cursor: pointer; }
+  .controls button.on { background: var(--accent2); color: #fff; border-color: var(--accent2); }
+  .controls button#pet { background: #fde7dc; border-color: #f2c7b2; }
+  .controls label { font-size: 15px; display: inline-flex; align-items: center; gap: 6px; cursor: pointer; }
+  .controls input[type="range"] { width: 130px; accent-color: var(--accent); }
+  .try { font-size: 14px; color: var(--soft); margin: 4px 0 18px; }
+  table.nums { width: 100%; border-collapse: collapse; background: var(--card); border-radius: 14px; overflow: hidden; font-size: 15px; margin: 8px 0 30px; }
+  .nums th, .nums td { padding: 10px 14px; border-bottom: 1px solid var(--line); text-align: left; vertical-align: top; }
+  .nums tr:last-child td { border-bottom: 0; }
+  .nums thead th { background: #f4ecdf; font-weight: 600; }
+  article { max-width: 760px; }
+  article h2 { font-size: 26px; margin: 42px 0 10px; line-height: 1.3; }
+  article h3 { font-size: 19px; margin: 26px 0 6px; }
+  article p, article li { margin: 0 0 12px; }
+  figure { margin: 16px 0 22px; }
+  figure img { display: block; width: 100%; height: auto; border-radius: 12px; border: 1px solid var(--line); }
+  figcaption { font-size: 14px; color: var(--soft); margin-top: 6px; }
+  code { background: #f1e8da; border-radius: 5px; padding: 1px 5px; font-size: 0.9em; }
+  .why { display: grid; gap: 12px; }
+  .why div { background: var(--card); border: 1px solid var(--line); border-radius: 14px; padding: 14px 16px; }
+  .why b { display: block; margin-bottom: 4px; }
+  .game { background: #fff4e6; border: 1px solid #f1d8b8; border-radius: 16px; padding: 18px 20px; margin: 40px 0; }
+  a { color: #b5552c; }
+  footer { color: var(--soft); font-size: 14px; padding-bottom: 40px; }
+  @media (max-width: 640px) { body { font-size: 15.5px; } .lede { font-size: 16.5px; } .lab { font-size: 13px; margin: 8px; padding: 5px 9px; } .controls button { padding: 7px 11px; } }
+</style>
+<script type="importmap">
+  { "imports": { "three": "https://cdn.jsdelivr.net/npm/three@0.186.1/build/three.module.js", "three/addons/": "https://cdn.jsdelivr.net/npm/three@0.186.1/examples/jsm/" } }
+</script>
+</head>
+<body>
+<header>
+  <div class="top">
+    <div class="brand"><span lang="zh">来自游戏《<a href="https://chimevale.com">风铃溪谷</a>》的开发笔记</span><span lang="en">A dev note from <a href="https://chimevale.com">Chimevale</a></span></div>
+    <div class="langs"><button data-lang="zh">中文</button> <button data-lang="en">EN</button></div>
+  </div>
+  <h1><span lang="zh">一只小羊，两种做法</span><span lang="en">One sheep, two ways</span></h1>
+  <p class="lede">
+    <span lang="zh">给治愈系小游戏《风铃溪谷》做小动物时，我们把同一只小羊做了两遍：一遍是 AI 画好、再拆成零件的<b>纸偶</b>，一遍是完全用代码建模的 <b>3D</b>。下面两只都是活的，拖动画面可以转镜头。游戏里最后用的是 3D 那只，原因在下面。（放弃纸偶以后，3D 小羊的样子又改了好几版，所以两只的毛色、羊角、脸不完全一样。）</span>
+    <span lang="en">While making animals for our cozy game Chimevale, we built the same sheep twice: once as an AI-painted <b>paper doll</b> cut into parts, and once as a <b>3D</b> sheep modeled entirely in code. Both below are live — drag to orbit the camera. The game ships the 3D one; here's why. (The 3D design kept evolving after the doll was dropped, so the two differ in coat colour, horns and face.)</span>
+  </p>
+</header>
+
+<main>
+  <div class="stage-wrap">
+    <canvas id="stage"></canvas>
+    <div class="split"></div>
+    <div class="lab" id="lab-doll"><b><span lang="zh">纸偶（2D 零件）</span><span lang="en">Paper doll (2D parts)</span></b><span lang="zh">AI 画 + 代码做动作</span><span lang="en">AI-painted, animated in code</span></div>
+    <div class="lab" id="lab-3d"><b><span lang="zh">代码 3D</span><span lang="en">Code-modeled 3D</span></b><span lang="zh">不用一张图片</span><span lang="en">no image files</span></div>
+    <div class="hint"><span lang="zh">左右拖动：转镜头</span><span lang="en">drag sideways: orbit</span></div>
+    <div class="loading"><span lang="zh">小羊加载中…</span><span lang="en">Loading sheep…</span></div>
+  </div>
+
+  <div class="controls">
+    <div class="group">
+      <button data-mode="circle" class="on"><span lang="zh">走一圈</span><span lang="en">Walk a circle</span></button>
+      <button data-mode="turn"><span lang="zh">原地转身</span><span lang="en">Turn in place</span></button>
+      <button data-mode="idle"><span lang="zh">站着</span><span lang="en">Idle</span></button>
+      <button data-mode="eat"><span lang="zh">吃草</span><span lang="en">Graze</span></button>
+      <button data-mode="sleep"><span lang="zh">睡觉</span><span lang="en">Sleep</span></button>
+      <button id="pet"><span lang="zh">摸一下 ♥</span><span lang="en">Pet ♥</span></button>
+    </div>
+    <label><input type="checkbox" id="slow" /><span lang="zh">慢动作</span><span lang="en">Slow motion</span></label>
+    <label><input type="checkbox" id="parts" /><span lang="zh">显示零件 / 网格</span><span lang="en">Show parts / mesh</span></label>
+    <label><span lang="zh">镜头高度</span><span lang="en">Camera height</span> <input type="range" id="pitch" min="3" max="135" /></label>
+    <button id="gamecam"><span lang="zh">回到游戏镜头</span><span lang="en">Game camera</span></button>
+    <label><input type="checkbox" id="fallback" /><span lang="zh">低机位换回 3D（游戏里的做法）</span><span lang="en">Swap to 3D at low angles (what the game did)</span></label>
+  </div>
+  <p class="try">
+    <span lang="zh">试试：点「原地转身」再勾「慢动作」，看纸偶换朝向；把「镜头高度」拉到最高，看纸片被压扁；勾「显示零件」，看纸偶是怎么拼的。3D 版没有做睡觉动作，所以「睡觉」时它只是站着。</span>
+    <span lang="en">Try: "Turn in place" + "Slow motion" to watch the doll change facing; drag "Camera height" all the way up to see the flat cards squash; "Show parts" to see how the doll is put together. The 3D sheep has no sleep pose in the game, so it just stands there for "Sleep".</span>
+  </p>
+
+  <table class="nums">
+    <thead><tr><th></th><th><span lang="zh">纸偶</span><span lang="en">Paper doll</span></th><th><span lang="zh">代码 3D</span><span lang="en">Code 3D</span></th></tr></thead>
+    <tbody>
+      <tr><td><span lang="zh">要下载的图片（8 个朝向）</span><span lang="en">Images to download (8 facings)</span></td><td id="n-doll-img">…</td><td id="n-3d-img">…</td></tr>
+      <tr><td><span lang="zh">模型 / 动作代码（未压缩）</span><span lang="en">Model / animation code (uncompressed)</span></td><td id="n-doll-code">…</td><td id="n-3d-code">…</td></tr>
+      <tr><td><span lang="zh">每只羊画几块</span><span lang="en">Per sheep on screen</span></td><td id="n-doll-mesh">…</td><td id="n-3d-mesh">…</td></tr>
+      <tr><td><span lang="zh">换个角度看</span><span lang="en">Seen from any angle</span></td><td><span lang="zh">只对画的那个斜俯视角</span><span lang="en">only right from the painted top-down angle</span></td><td><span lang="zh">都对</span><span lang="en">always right</span></td></tr>
+      <tr><td><span lang="zh">新花色 / 小羊羔 / 变异款</span><span lang="en">New coat / lamb / special variant</span></td><td><span lang="zh">每样再画一轮、再拆一轮</span><span lang="en">another round of painting and cutting each</span></td><td><span lang="zh">改参数</span><span lang="en">change parameters</span></td></tr>
+    </tbody>
+  </table>
+
+  <article>
+    <!-- ================= 中文 ================= -->
+    <div lang="zh">
+      <h2>纸偶是怎么做的</h2>
+      <h3>第一步：一张零件图</h3>
+      <p>先让 AI 画一张图：左边一只完整的羊，右边是拆开的零件——身体、睁眼和闭眼的两个头、四条腿、尾巴。脚本 <code>tools/sheep_rig.py</code> 把每个零件按轮廓对回左边那只整羊上的位置，找出关节（腿的上端、脖子），打包成一张图集和一份 JSON。</p>
+      <figure><img src="img/parts-sheet.webp" alt="AI 画的零件图" loading="lazy" /><figcaption>AI 画的零件图：左边整只羊，右边零件。</figcaption></figure>
+      <p>问题马上就来了：AI 重新画的零件，和整只羊总有一点对不上（角度差一点、大小差一点），拼起来脑袋是歪的。</p>
+      <h3>第二步：别让 AI「拆」，让它「擦」</h3>
+      <p>后来换了个思路：对<b>同一张整羊图</b>做几次改图——「擦掉头」「只留身体」「闭上眼睛」。改出来的图<b>只当遮罩</b>：两张图的差，就是被擦掉的那块，也就是零件的形状；零件的像素一律取自原图。这样每个零件的位置、角度都和原画一分不差（AI 改图会挪几个像素，脚本自动对齐，偏差在 4 像素以内）。被羊毛挡住的腿上端，由代码往上补长、藏进羊毛里。</p>
+      <figure><img src="img/pipeline-s.webp" alt="整羊、擦掉头、只留身体、闭眼" loading="lazy" /><figcaption>正面朝向：整羊 → 擦掉头 → 只留身体 → 闭眼。改图只当遮罩，像素都来自第一张。</figcaption></figure>
+      <h3>第三步：其它朝向</h3>
+      <p>用游戏的镜头拍一组灰色白模，告诉 AI 每个朝向该是什么样子，让它照第一只羊画出正面、侧面、3/4 背面、背面四只整羊，每个朝向再做两三次「擦除」改图。改图用 Codex CLI 批量跑（<code>tools/codex_edit.sh</code>），一张一两分钟，可以几张同时跑。朝左的三个朝向用镜像，一共八个朝向。</p>
+      <figure><img src="img/whitemodels.webp" alt="白模参考" loading="lazy" /><figcaption>给 AI 看朝向用的白模（只告诉它头和腿大概在哪）。</figcaption></figure>
+      <figure><img src="img/facings.webp" alt="四个朝向的整羊" loading="lazy" /><figcaption>画出来的四个朝向。</figcaption></figure>
+      <h3>第四步：在游戏里动起来</h3>
+      <p>每个零件是一块小平面，始终正对镜头（只绕竖轴转，和游戏里的树一样）。动作全靠代码（<code>lib/sheep-doll.js</code>）：走路时对角的腿交替摆、身体一上一下；站着时呼吸、甩耳朵、眨眼；低头吃草时嚼一嚼、拽一下草；趴下睡觉；被摸时开心地蹦。换朝向时像纸片翻面：先收窄，在最窄的时候换图，再展开。</p>
+      <figure><img src="img/atlas-s.webp" alt="图集" loading="lazy" /><figcaption>正面朝向的图集：身体、睁眼 / 闭眼两个头、腿。（耳朵能单独甩的只有最早做的右下朝向。）</figcaption></figure>
+      <p>结果其实挺好：八个朝向一共约 170 KB，看起来就是那张画，动起来也很活泼。勾上面的「显示零件」可以看到它是怎么拼的。</p>
+
+      <h2>为什么最后没用它</h2>
+      <div class="why">
+        <div><b>转身会跳（最直接的原因）</b>只有五套画，羊转身时只能从一张跳到另一张。我们加了「纸片翻面」的过渡，还是看得出来。游戏里的小动物整天在转身，这一下一下的跳很出戏。（点「原地转身」+「慢动作」）</div>
+        <div><b>只适合画的那个角度</b>画是按游戏的斜俯视角画的。游戏的自由视角能把镜头抬到接近正上方，这时纸片会被压扁；镜头压低（拍照模式、自由视角），看到的还是那张从上往下看的画，和旁边的 3D 世界透视对不上。游戏里我们只能在低机位时偷偷换回 3D 羊。（把「镜头高度」拉到最高、最低）</div>
+        <div><b>每多一样东西，就要再画一轮</b>新朝向、新动物、新花色、小羊羔、变异款……每一样都要重新生图、改图、拆零件、检查对齐。我们的彩虹羊（变异款）从头到尾都是 3D 的。3D 版这些只是改几个参数。</div>
+      </div>
+
+      <h2>3D 小羊是怎么做的</h2>
+      <p>不用一张图片。羊毛是十来个又大又软的球，合成一个外壳（里面被盖住的部分删掉），得到一个云朵一样一瓣一瓣的轮廓；每团毛上有一层淡淡的卷毛花纹，是运行时用 canvas 画的一张小贴图，不加面；团和团之间的缝压暗一点。颜色是顶点色。头、角、脸、腿也都是代码拼的（<code>lib/sheep-model.js</code>，约 340 行）。</p>
+      <p>它从任何角度看都是对的；小羊羔、不同花色、变异款都只是参数。我们游戏里的奶牛、小猪也是同一套做法。</p>
+      <p>代价是「找感觉」：要让代码做出来的羊像画出来的一样可爱，前后改了八版——满身小包像密集恐惧、太光滑像枕头、脸像一颗凸出来的鸡蛋……我们的做法是先用 AI 出几张参考图挑一张，再照着它用代码去捏。</p>
+
+      <h2>什么时候纸偶更合适</h2>
+      <p>镜头固定、不会转（横版、固定的斜俯视角）；动物种类不多；想要手绘的质感——这些情况下纸偶很划算，而且非常省流量。</p>
+      <p>最近大家在讨论用新的生图模型（比如 Nano Banana 3）把一张插画直接拆成零件、再做骨骼动画。那正好能替代我们的第一、二步。我们还没有亲自测过它，不做评价；我们自己的体会是：拆零件只是第一关，多朝向和转身才是真正难的地方。</p>
+
+      <h2>代码</h2>
+      <ul>
+        <li><code>lib/sheep-doll.js</code>：纸偶的运行时（零件摆放、动作、选朝向、翻面）。</li>
+        <li><code>lib/sheep-model.js</code>：代码建模的 3D 小羊。</li>
+        <li><code>tools/</code>：把 AI 图拆成零件的 Python 脚本（需要 numpy、Pillow），以及用 Codex CLI 改图的脚本。<code>art/</code> 里是全部原图，重新跑一遍能得到和 <code>assets/</code> 里一模一样的图集。</li>
+        <li>本地运行：在这个文件夹里 <code>python -m http.server</code>，打开 <code>http://localhost:8000</code>。</li>
+      </ul>
+      <p>按原样提供，不保证维护。欢迎讨论更好的做法。</p>
+    </div>
+
+    <!-- ================= English ================= -->
+    <div lang="en">
+      <h2>How the paper doll was made</h2>
+      <h3>Step 1: one parts sheet</h3>
+      <p>We asked an image model for one picture: a whole sheep on the left and the same sheep taken apart on the right — body, two heads (eyes open and closed), four legs, a tail. <code>tools/sheep_rig.py</code> matches every part back onto the whole sheep by its outline, finds the joints (leg tops, neck) and packs an atlas plus a JSON rig.</p>
+      <figure><img src="img/parts-sheet.webp" alt="AI parts sheet" loading="lazy" /><figcaption>The AI parts sheet: whole sheep on the left, parts on the right.</figcaption></figure>
+      <p>The problem showed up at once: parts the AI redraws never quite match the whole sheep — a little off in angle, a little off in size — so the assembled head sits crooked.</p>
+      <h3>Step 2: don't ask the AI to cut — ask it to erase</h3>
+      <p>So we flipped it around: make a few edits of the <b>same whole-sheep image</b> — "erase the head", "body only", "close the eyes" — and use the edits <b>only as masks</b>. The difference between two images is exactly the part that was erased, i.e. the part's shape; the pixels always come from the original. Every part then lines up with the painting exactly (the edits drift by a few pixels; the script re-aligns them to within 4 px). Leg tops hidden in the wool are extended upward by code.</p>
+      <figure><img src="img/pipeline-s.webp" alt="whole, head erased, body only, eyes closed" loading="lazy" /><figcaption>Front facing: whole → head erased → body only → eyes closed. Edits are masks; pixels come from the first image.</figcaption></figure>
+      <h3>Step 3: the other facings</h3>
+      <p>We rendered grey stand-in models from the game camera to show the AI each facing, had it paint the same sheep facing front, side, back-three-quarter and back, then did two or three erase edits per facing. The edits run in batches through the Codex CLI (<code>tools/codex_edit.sh</code>), one to two minutes each, several in parallel. The three left-facing views are mirrors — eight facings in all.</p>
+      <figure><img src="img/whitemodels.webp" alt="grey guide models" loading="lazy" /><figcaption>Grey guide models (they only say where the head and legs go).</figcaption></figure>
+      <figure><img src="img/facings.webp" alt="four painted facings" loading="lazy" /><figcaption>The four painted facings.</figcaption></figure>
+      <h3>Step 4: bring it to life</h3>
+      <p>Each part is a small quad that always faces the camera (yaw only, like the game's trees). All motion is code (<code>lib/sheep-doll.js</code>): diagonal legs swing and the body bobs when walking; it breathes, flicks its ears and blinks when idle; it chews and tugs at the grass when grazing; it lies down to sleep; it hops when petted. When the facing changes, it flips like a paper card: narrow, swap the art at the narrowest moment, widen.</p>
+      <figure><img src="img/atlas-s.webp" alt="atlas" loading="lazy" /><figcaption>The front facing's atlas: body, two heads (eyes open / closed), legs. (Only the first facing we made, front-right, has separate flicking ears.)</figcaption></figure>
+      <p>Honestly, it turned out well: about 170 KB for all eight facings, it looks exactly like the painting, and it moves with a lot of life. Tick "Show parts" above to see how it's put together.</p>
+
+      <h2>Why we didn't ship it</h2>
+      <div class="why">
+        <div><b>Turning pops (the main reason)</b>With five paintings, a turning sheep can only jump from one to the next. The paper-flip transition helps, but you still see it — and animals in the game turn all day long. (Try "Turn in place" + "Slow motion".)</div>
+        <div><b>It only works from the angle it was painted for</b>The art is painted for the game's three-quarter top-down view. The game's free camera can tilt almost straight down, and then the cards squash flat; lower it (photo mode, free camera) and you still see a picture painted from above, which no longer matches the perspective of the 3D world around it. In the game we had to quietly swap in the 3D sheep at low angles. (Drag "Camera height" to either end.)</div>
+        <div><b>Every new thing is another round of painting</b>New facing, new animal, new coat, a lamb, a special variant… each means generating, editing, cutting and checking alignment again. Our rainbow sheep (a rare variant) stayed 3D the whole time. In 3D these are a few parameters.</div>
+      </div>
+
+      <h2>How the 3D sheep is made</h2>
+      <p>No image files. The fleece is about a dozen big soft spheres merged into one shell (the hidden insides removed), which gives a cloud-like, scalloped silhouette. Each clump carries a faint curl pattern from a small texture drawn on a canvas at runtime (no extra geometry), and the seams between clumps are darkened a little. Colours are vertex colours. Head, horns, face and legs are code too (<code>lib/sheep-model.js</code>, about 340 lines).</p>
+      <p>It is right from every angle, and lambs, coats and special variants are just parameters. The cows and pigs in our game use the same approach.</p>
+      <p>The cost is finding the look: making a code-built sheep as cute as a painting took eight versions — covered in little bumps (a herd looked like trypophobia), too smooth (a pillow), a face like a bulging egg… What worked: generate a few AI reference pictures, pick one, then sculpt it in code.</p>
+
+      <h2>When the paper doll is the better choice</h2>
+      <p>A fixed camera that never turns (side view, fixed isometric), only a few kinds of animals, and a hand-painted look — there a paper doll is a great deal, and very light to download.</p>
+      <p>There's a lot of talk right now about newer image models (Nano Banana 3, for example) splitting an illustration into parts for skeletal animation. That would replace our steps 1–2. We haven't tested it ourselves, so no verdict from us — but in our experience cutting the parts is only the first hurdle; multiple facings and turning are the hard part.</p>
+
+      <h2>The code</h2>
+      <ul>
+        <li><code>lib/sheep-doll.js</code> — the paper-doll runtime (placing parts, poses, choosing a facing, the flip).</li>
+        <li><code>lib/sheep-model.js</code> — the code-modeled 3D sheep.</li>
+        <li><code>tools/</code> — Python scripts that cut the AI images into a rig (numpy + Pillow), and the Codex CLI image-edit script. <code>art/</code> holds every source image; re-running the tools reproduces the atlases in <code>assets/</code> byte for byte.</li>
+        <li>Run locally: <code>python -m http.server</code> in this folder, then open <code>http://localhost:8000</code>.</li>
+      </ul>
+      <p>Provided as is, with no promise of maintenance. Better ideas very welcome.</p>
+    </div>
+
+    <div class="game">
+      <span lang="zh"><b>关于《风铃溪谷》</b>：一个慢慢来的治愈系小游戏——种菜、盖一间自己的小屋、养小动物，还有一只会出门旅行、给你寄明信片的小猫。网页和手机都能玩，正在开发中。<br /><a href="https://chimevale.com">chimevale.com</a> · X <a href="https://x.com/chimevale">@chimevale</a></span>
+      <span lang="en"><b>About Chimevale</b>: a slow, cozy game — grow a garden, build a cottage of your own, raise little animals, and keep a cat who wanders off on trips and mails you postcards. Plays in the browser and on phones; in development.<br /><a href="https://chimevale.com">chimevale.com</a> · X <a href="https://x.com/chimevale">@chimevale</a></span>
+    </div>
+  </article>
+</main>
+<footer><span lang="zh">风铃溪谷开发笔记 · 纸偶 vs 3D 小羊</span><span lang="en">Chimevale dev notes · paper doll vs 3D sheep</span></footer>
+
+<script>
+  // language: ?lang=en / ?lang=zh, else the browser's language
+  (() => {
+    const q = new URLSearchParams(location.search).get('lang');
+    const set = (l) => { document.documentElement.dataset.lang = l; document.documentElement.lang = l === 'zh' ? 'zh-CN' : 'en'; document.querySelectorAll('.langs button').forEach((b) => b.classList.toggle('on', b.dataset.lang === l)); };
+    set(q === 'en' || q === 'zh' ? q : /^zh/i.test(navigator.language) ? 'zh' : 'en');
+    document.querySelectorAll('.langs button').forEach((b) => b.addEventListener('click', () => set(b.dataset.lang)));
+  })();
+</script>
+<script type="module" src="demo.js"></script>
+</body>
+</html>
