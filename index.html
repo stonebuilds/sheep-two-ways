@@ -1,5 +1,5 @@
 <!doctype html>
-<html lang="zh-CN" data-lang="zh">
+<html lang="en" data-lang="en">
 <head>
 <meta charset="UTF-8" />
 <meta name="viewport" content="width=device-width, initial-scale=1" />
@@ -222,11 +222,11 @@
 <footer><span lang="zh">风铃溪谷开发笔记 · 纸偶 vs 3D 小羊</span><span lang="en">Chimevale dev notes · paper doll vs 3D sheep</span></footer>
 
 <script>
-  // language: ?lang=en / ?lang=zh, else the browser's language
+  // language: English by default; ?lang=zh (or the 中文 button) switches to Chinese
   (() => {
     const q = new URLSearchParams(location.search).get('lang');
-    const set = (l) => { document.documentElement.dataset.lang = l; document.documentElement.lang = l === 'zh' ? 'zh-CN' : 'en'; document.querySelectorAll('.langs button').forEach((b) => b.classList.toggle('on', b.dataset.lang === l)); };
-    set(q === 'en' || q === 'zh' ? q : /^zh/i.test(navigator.language) ? 'zh' : 'en');
+    const set = (l) => { document.documentElement.dataset.lang = l; const u = new URL(location.href); if (l === 'zh') u.searchParams.set('lang', 'zh'); else u.searchParams.delete('lang'); history.replaceState(null, '', u); document.documentElement.lang = l === 'zh' ? 'zh-CN' : 'en'; document.querySelectorAll('.langs button').forEach((b) => b.classList.toggle('on', b.dataset.lang === l)); };
+    set(q === 'zh' ? 'zh' : 'en');
     document.querySelectorAll('.langs button').forEach((b) => b.addEventListener('click', () => set(b.dataset.lang)));
   })();
 </script>
